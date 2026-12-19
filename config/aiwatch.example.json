@@ -1,0 +1,38 @@
+{
+  "sources": [
+    { "path": "/var/log/auth.log", "tags": ["auth", "ssh"] },
+    { "path": "/var/log/nginx/access.log", "tags": ["web"] }
+  ],
+  "fim": {
+    "enabled": true,
+    "paths": ["/etc/ssh", "/etc/sudoers.d", "/usr/local/bin"],
+    "interval_secs": 30,
+    "max_files": 50000
+  },
+  "anomaly": {
+    "enabled": true,
+    "z": 3.0,
+    "min_samples": 10,
+    "bucket_secs": 60
+  },
+  "alert_file": "alerts.jsonl",
+  "min_severity": 3,
+  "poll_interval_ms": 250,
+  "rules": [
+    {
+      "id": 5001,
+      "name": "Custom: /etc/shadow read attempt",
+      "pattern": "cat /etc/shadow|less /etc/shadow|tail /etc/shadow",
+      "severity": 10,
+      "tags": ["audit"]
+    },
+    {
+      "id": 5002,
+      "name": "Custom: curl piped to shell",
+      "pattern": "curl [^|]+\\|\\s*(ba)?sh",
+      "severity": 11,
+      "ignore_case": true,
+      "tags": ["audit"]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+[
+  {
+    "id": 1001,
+    "name": "SSH authentication failure",
+    "pattern": "Failed password for",
+    "severity": 7,
+    "tags": ["auth", "ssh"]
+  },
+  {
+    "id": 1002,
+    "name": "SSH login for unknown user",
+    "pattern": "Invalid user \\S+ from",
+    "severity": 6,
+    "tags": ["auth", "ssh"]
+  },
+  {
+    "id": 1003,
+    "name": "SSH login accepted",
+    "pattern": "Accepted (password|publickey) for",
+    "severity": 3,
+    "tags": ["auth", "ssh"]
+  },
+  {
+    "id": 1004,
+    "name": "sudo authentication failure",
+    "pattern": "pam_unix\\(sudo:auth\\): authentication failure|sudo:.*authentication failure",
+    "severity": 7,
+    "tags": ["auth", "sudo"]
+  },
+  {
+    "id": 1005,
+    "name": "sudo command executed",
+    "pattern": "sudo.*COMMAND=",
+    "severity": 3,
+    "tags": ["auth", "sudo"]
+  },
+  {
+    "id": 1006,
+    "name": "SSH root login failure",
+    "pattern": "Failed password for root",
+    "severity": 10,
+    "tags": ["auth", "ssh"]
+  },
+  {
+    "id": 1007,
+    "name": "Web scan for sensitive path",
+    "pattern": "(GET|HEAD) /(wp-admin|phpmyadmin|\\.env|\\.git)",
+    "severity": 6,
+    "tags": ["web"],
+    "ignore_case": true
+  },
+  {
+    "id": 1008,
+    "name": "SQL injection attempt",
+    "pattern": "(union.*select|or 1=1|sleep\\(|benchmark\\()",
+    "severity": 9,
+    "tags": ["web"],
+    "ignore_case": true
+  },
+  {
+    "id": 1009,
+    "name": "Path traversal attempt",
+    "pattern": "\\.\\./\\.\\./",
+    "severity": 8,
+    "tags": ["web"]
+  },
+  {
+    "id": 1010,
+    "name": "Known attack tool or reverse shell",
+    "pattern": "(xmrig|mimikatz|reverse shell|nc -e|/dev/tcp/)",
+    "severity": 12,
+    "tags": ["malware"],
+    "ignore_case": true
+  },
+  {
+    "id": 1011,
+    "name": "User or group account change",
+    "pattern": "(useradd|usermod|userdel|groupadd|groupdel)\\[",
+    "severity": 4,
+    "tags": ["auth"]
+  },
+  {
+    "id": 1012,
+    "name": "Firewall blocked traffic",
+    "pattern": "(UFW BLOCK|DROP IN=)",
+    "severity": 4,
+    "tags": ["network"],
+    "ignore_case": true
+  }
+]
