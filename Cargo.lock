@@ -12,18 +12,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aiwatch"
-version = "0.1.0"
-dependencies = [
- "crossterm",
- "ratatui",
- "regex",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
 name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -907,6 +895,18 @@ name = "wasi"
 version = "0.11.1+wasi-snapshot-preview1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+
+[[package]]
+name = "wazguard"
+version = "0.1.0"
+dependencies = [
+ "crossterm",
+ "ratatui",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "winapi"

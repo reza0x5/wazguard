@@ -4,10 +4,10 @@ use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-const BIN: &str = env!("CARGO_BIN_EXE_aiwatch");
+const BIN: &str = env!("CARGO_BIN_EXE_wazguard");
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("aiwatch-e2e-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("wazguard-e2e-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -148,7 +148,7 @@ fn check_reports_missing_sources() {
     let config = dir.join("config.json");
     fs::write(
         &config,
-        r#"{"sources":[{"path":"/nonexistent/aiwatch-e2e.log","tags":["auth"]}]}"#,
+        r#"{"sources":[{"path":"/nonexistent/wazguard-e2e.log","tags":["auth"]}]}"#,
     )
     .unwrap();
     let out = Command::new(BIN)

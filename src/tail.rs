@@ -110,7 +110,7 @@ mod tests {
     use std::path::Path;
 
     fn temp_file(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("aiwatch-test-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wazguard-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir.join("app.log")

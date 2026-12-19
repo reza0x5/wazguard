@@ -190,7 +190,7 @@ impl App {
 pub fn run(cfg: &Config) -> Result<(), String> {
     if !std::io::stdout().is_terminal() {
         return Err(
-            "tui needs an interactive terminal (stdout is not a TTY); use `aiwatch run` instead"
+            "tui needs an interactive terminal (stdout is not a TTY); use `wazguard run` instead"
                 .into(),
         );
     }
@@ -531,7 +531,7 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App) {
         .style(Style::new().bg(BG_BAR))
         .title(Line::from(vec![
             Span::styled(
-                " ◈ aiwatch ",
+                " ◈ wazguard ",
                 Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
             ),
             Span::styled("· security monitor", Style::new().fg(MUTED)),
@@ -824,7 +824,7 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(Paragraph::new(Line::from(spans)), area);
     let right = Line::from(Span::styled(
         format!(
-            "aiwatch 0.1.0 · {} ",
+            "wazguard 0.1.0 · {} ",
             if app.scroll == 0 {
                 "following"
             } else {
@@ -850,7 +850,7 @@ mod tests {
     fn test_config() -> Config {
         let cfg: Config = serde_json::from_str(
             r#"{
-                "sources": [{"path": "/nonexistent/aiwatch-test.log", "tags": ["auth"]}],
+                "sources": [{"path": "/nonexistent/wazguard-test.log", "tags": ["auth"]}],
                 "fim": {"enabled": true, "paths": ["/etc/ssh"]},
                 "anomaly": {"z": 3.0, "bucket_secs": 60, "min_samples": 10}
             }"#,
@@ -897,7 +897,7 @@ mod tests {
     fn empty_state_renders_header_footer_and_hint() {
         let app = app_for(&test_config());
         let screen = render_screen(&app, 110, 30);
-        assert!(screen.contains("aiwatch"), "screen:\n{screen}");
+        assert!(screen.contains("wazguard"), "screen:\n{screen}");
         assert!(screen.contains("LIVE"), "screen:\n{screen}");
         assert!(screen.contains("No events yet"), "screen:\n{screen}");
         assert!(

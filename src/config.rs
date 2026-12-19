@@ -105,13 +105,13 @@ fn default_fim_max_files() -> usize {
 
 impl Config {
     pub fn load(path: &str) -> Result<Self, String> {
-        // Default config also works when aiwatch is launched from anywhere
-        // (e.g. `sudo aiwatch`): fall back to the system-wide config.
-        let path = if path == "aiwatch.json"
+        // Default config also works when wazguard is launched from anywhere
+        // (e.g. `sudo wazguard`): fall back to the system-wide config.
+        let path = if path == "wazguard.json"
             && !std::path::Path::new(path).exists()
-            && std::path::Path::new("/etc/aiwatch/aiwatch.json").exists()
+            && std::path::Path::new("/etc/wazguard/wazguard.json").exists()
         {
-            "/etc/aiwatch/aiwatch.json"
+            "/etc/wazguard/wazguard.json"
         } else {
             path
         };
@@ -119,7 +119,7 @@ impl Config {
             if e.kind() == std::io::ErrorKind::NotFound {
                 format!(
                     "cannot read config {path}: {e}\n\
-                     hint: cp config/aiwatch.example.json aiwatch.json (or pass --config <path>)"
+                     hint: cp config/wazguard.example.json wazguard.json (or pass --config <path>)"
                 )
             } else {
                 format!("cannot read config {path}: {e}")

@@ -19,19 +19,19 @@ use std::thread;
 use std::time::Duration;
 
 const USAGE: &str = "\
-aiwatch 0.1.0 - lightweight security monitoring (log rules, anomaly detection, FIM)
+wazguard 0.1.0 - lightweight security monitoring (log rules, anomaly detection, FIM)
 
 USAGE:
-    aiwatch [--config <path>]        Open the TUI dashboard (default)
-    aiwatch run [--config <path>]    Run headless (for systemd/daemons)
+    wazguard [--config <path>]        Open the TUI dashboard (default)
+    wazguard run [--config <path>]    Run headless (for systemd/daemons)
 
 OPTIONS:
-    --config <path>    Config file (default: aiwatch.json)
+    --config <path>    Config file (default: wazguard.json)
     -h, --help         Show this help
 
 TUI keys: q quit · c clear · ↑↓ scroll · Enter details · t test log line · s status
 `run` writes alerts to stdout and to `alert_file` (JSON lines) if configured.
-`aiwatch check` and `aiwatch logtest <line>` are still available for scripts.
+`wazguard check` and `wazguard logtest <line>` are still available for scripts.
 See README.md for the config reference and rule format.
 ";
 
@@ -49,7 +49,7 @@ fn main() -> ExitCode {
 fn dispatch(args: &[String]) -> Result<ExitCode, String> {
     let Some((first, rest)) = args.split_first() else {
         // No arguments: the TUI is the default entry point.
-        let cfg = Config::load("aiwatch.json")?;
+        let cfg = Config::load("wazguard.json")?;
         tui::run(&cfg)?;
         return Ok(ExitCode::SUCCESS);
     };
@@ -58,7 +58,7 @@ fn dispatch(args: &[String]) -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
 
-    // `aiwatch --config x.json` (no subcommand) also opens the TUI.
+    // `wazguard --config x.json` (no subcommand) also opens the TUI.
     let (cmd, rest): (&str, &[String]) = if first.starts_with('-') {
         ("tui", args)
     } else {
@@ -86,7 +86,7 @@ fn dispatch(args: &[String]) -> Result<ExitCode, String> {
         "logtest" => {
             if positional.is_empty() {
                 return Err(
-                    "logtest needs a log line: aiwatch logtest \"Failed password for root\"".into(),
+                    "logtest needs a log line: wazguard logtest \"Failed password for root\"".into(),
                 );
             }
             let cfg = Config::load(&cfg_path)?;
@@ -135,7 +135,7 @@ fn parse_args(args: &[String]) -> Result<(String, Vec<String>), String> {
         }
     }
     Ok((
-        cfg_path.unwrap_or_else(|| "aiwatch.json".into()),
+        cfg_path.unwrap_or_else(|| "wazguard.json".into()),
         positional,
     ))
 }
@@ -250,7 +250,7 @@ fn logtest(cfg: &Config, line: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Config/status report shared by `aiwatch check` and the TUI status popup.
+/// Config/status report shared by `wazguard check` and the TUI status popup.
 pub fn check_report(cfg: &Config) -> Result<Vec<String>, String> {
     let (ruleset, builtin) = build_rules(cfg)?;
     let mut lines = vec![
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn args_default_config_and_positionals() {
         let (cfg, pos) = parse_args(&s(&["hello", "world"])).unwrap();
-        assert_eq!(cfg, "aiwatch.json");
+        assert_eq!(cfg, "wazguard.json");
         assert_eq!(pos, s(&["hello", "world"]));
     }
 

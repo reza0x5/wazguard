@@ -1,8 +1,8 @@
 [package]
-name = "aiwatch"
+name = "wazguard"
 version = "0.1.0"
 edition = "2024"
-description = "Lightweight log-based intrusion detection, anomaly detection and file integrity monitoring"
+description = "Lightweight Wazuh-style host security monitor: log rules, anomaly detection and file integrity monitoring"
 
 [dependencies]
 crossterm = "0.29.0"

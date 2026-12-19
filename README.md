@@ -1,80 +1,79 @@
-# aiwatch
+# wazguard
 
-Security monitoring ringan ala Wazuh, ditulis dalam Rust. Satu binary kecil (~3 MB), tanpa runtime,
-tanpa database, tanpa agent-server: **log monitoring + rule engine + anomaly detection + file
-integrity monitoring (FIM)** dalam satu TUI. Cocok untuk server kecil/VPS, container, atau host yang
-tidak mau menjalankan Wazuh manager + indexer + dashboard (beberapa GB RAM).
+A lightweight, Wazuh-style host security monitor written in Rust. One small binary (~3 MB), no
+runtime, no database, no agent-server: **log monitoring + rule engine + anomaly detection + file
+integrity monitoring (FIM)** in a single TUI. Built for small servers/VPSs, containers, or hosts
+that do not want to run the full Wazuh stack (manager + indexer + dashboard, several GB of RAM).
 
-![Dashboard aiwatch](docs/dashboard.svg)
+![wazguard dashboard](docs/dashboard.svg)
 
-## Fitur
+## Features
 
-| Fitur | Keterangan |
+| Feature | Description |
 |---|---|
-| TUI dashboard (default) | Jalankan `aiwatch` saja: feed alert live berwarna, detail alert, logtest, status config, breakdown severity, top rules, status monitor |
-| Log monitoring | Tail file log (polling), tahan terhadap rotasi & truncate, multi-source |
-| Rule engine | Regex Rust (`regex`, linear-time → aman dari ReDoS), severity 0–15, tag source, 12 rule built-in (SSH, sudo, web attack, malware, firewall, akun) + rule custom |
-| Anomaly detection | Baseline statistik online per rule (Welford mean/variance, threshold `mean + z*stddev`) — bagian "AI"-nya; belajar ritme normal host tanpa file model |
-| FIM | Scan periodik path, deteksi file added/modified/removed via SHA-256 |
-| Output | Alert JSON Lines ke `alert_file` (izin 0600) + ringkasan manusia ke stdout (mode `run`) |
-| Headless CLI | `aiwatch run` untuk systemd/daemon/server tanpa terminal |
-| Utility CLI | `check` (validasi config) dan `logtest` (uji satu baris log) untuk script |
+| TUI dashboard (default) | Just run `wazguard`: live color-coded alert feed, alert details, log tester, config status, severity breakdown, top rules, monitor status |
+| Log monitoring | Tail log files via polling, survives rotation & truncation, multiple sources |
+| Rule engine | Rust `regex` (linear-time, ReDoS-safe), severity 0–15, source tags, 12 built-in rules (SSH, sudo, web attacks, malware, firewall, accounts) + custom rules |
+| Anomaly detection | Online statistical baseline per rule (Welford mean/variance, threshold `mean + z*stddev`) — the "AI" part; learns the host's normal rhythm without model files |
+| FIM | Periodic path scans; detects added/modified/removed files via SHA-256 |
+| Output | Alerts as JSON Lines to `alert_file` (mode 0600) + human-readable summary on stdout (in `run` mode) |
+| Headless CLI | `wazguard run` for systemd/daemons/servers without a terminal |
+| Utility CLI | `check` (validate config) and `logtest` (test one log line) for scripts |
 
-**Jujur soal "AI":** anomaly detector-nya adalah statistik adaptif (EMA/varians), bukan neural
-network atau LLM. Itu yang membuatnya ringan dan deterministik; tidak ada model yang perlu
-ditraining atau di-update.
+**About the "AI":** the anomaly detector is adaptive statistics (EMA/variance), not a neural
+network or LLM. That keeps it lightweight and deterministic; there is no model to train or update.
 
-**Jujur soal Wazuh:** aiwatch bukan pengganti penuh Wazuh. Yang tidak ada: manajemen agent
-terpusat, TLS, decoder log multi-format, MITRE mapping, dashboard web, integrasi SIEM, dan CDB
-list. Kalau butuh itu semua, pakai Wazuh. Kalau butuh penjaga host yang enteng dan cepat,
-aiwatch cukup.
+**About Wazuh:** wazguard is not a full Wazuh replacement. It does not include centralized agent
+management, TLS, multi-format log decoders, MITRE mapping, a web dashboard, SIEM integrations, or
+CDB lists. If you need all of that, use Wazuh. If you need a tiny, fast host guard, wazguard is
+enough.
 
 ## Build & test
 
 ```sh
-cargo build --release      # -> target/release/aiwatch
-cargo test                 # 37 unit test + 5 test end-to-end (tests/e2e.rs)
+cargo build --release      # -> target/release/wazguard
+cargo test                 # 37 unit tests + 5 end-to-end tests (tests/e2e.rs)
 cargo clippy --all-targets
 ```
 
-## Install & mulai cepat
+## Install & quick start
 
-Sekali saja, agar `aiwatch` bisa dipanggil dari mana saja (butuh `sudo`):
+One-time setup so `wazguard` can be invoked from anywhere (requires `sudo`):
 
 ```sh
 cargo build --release
-sudo install -m755 target/release/aiwatch /usr/local/bin/aiwatch
-sudo install -D -m644 aiwatch.json /etc/aiwatch/aiwatch.json
+sudo install -m755 target/release/wazguard /usr/local/bin/wazguard
+sudo install -D -m644 wazguard.json /etc/wazguard/wazguard.json
 ```
 
-Setelah itu cukup satu perintah:
+After that, a single command is enough:
 
 ```sh
-sudo aiwatch
+sudo wazguard
 ```
 
-`sudo` diperlukan kalau sumber log hanya bisa dibaca root (mis. `/var/log/secure` dan
-`/var/log/httpd` di Fedora). Tanpa `--config`, aiwatch mencari `aiwatch.json` di direktori kerja
-lalu fallback ke `/etc/aiwatch/aiwatch.json`. Untuk config lain:
+`sudo` is required when log sources are root-only (for example `/var/log/secure` and
+`/var/log/httpd` on Fedora). Without `--config`, wazguard looks for `wazguard.json` in the current
+working directory, then falls back to `/etc/wazguard/wazguard.json`. For another config:
 
 ```sh
-sudo aiwatch --config /path/aiwatch.json
+sudo wazguard --config /path/wazguard.json
 ```
 
-Mode headless (systemd/daemon/server tanpa terminal):
+Headless mode (systemd/daemon/server without a terminal):
 
 ```sh
-sudo aiwatch run           # alert ke stdout + alert_file (JSONL)
+sudo wazguard run          # alerts to stdout + alert_file (JSONL)
 ```
 
-Contoh output `run`:
+Example `run` output:
 
 ```text
 2026-12-16T14:18:22Z [HIGH    ] 1006 SSH root login failure src=/var/log/secure
 2026-12-16T14:18:24Z [MEDIUM  ] 2001 File added to monitored path src=/etc/ssh/evil.sh :: sha256 7aa7a5359173d05b
 ```
 
-Contoh alert JSONL:
+Example alert JSONL:
 
 ```json
 {"ts":"2026-12-16T14:18:22Z","kind":"rule","severity":10,"rule_id":1006,"name":"SSH root login failure","source":"/var/log/secure","line":"Failed password for root from 10.0.0.5 port 22 ssh2"}
@@ -82,10 +81,10 @@ Contoh alert JSONL:
 {"ts":"2026-12-16T14:18:24Z","kind":"fim","severity":7,"rule_id":2001,"name":"File added to monitored path","source":"/etc/ssh/evil.sh","detail":"sha256 7aa7a5359173d05b"}
 ```
 
-## TUI dashboard (`sudo aiwatch`)
+## TUI dashboard (`sudo wazguard`)
 
 ```text
-╭ ◈ aiwatch · security monitor ──────────────────────────────────────────────╮
+╭ ◈ wazguard · security monitor ─────────────────────────────────────────────╮
 │ ● LIVE  ·  8 alerts                       up 00:08 · 2 sources · 15 rules · fim on │
 ╰────────────────────────────────────────────────────────────────────────────╯
 ╭ Alerts 8 total ─────────────────────────────────────╮╭ Overview ───────────╮
@@ -97,30 +96,30 @@ Contoh alert JSONL:
  q quit  c clear  ↑↓ scroll  Enter detail  t test  s status
 ```
 
-- Butuh terminal interaktif (TTY); kalau stdout di-pipe, `aiwatch` gagal cepat dengan pesan jelas
-  (gunakan `aiwatch run` untuk headless).
-- Pipeline-nya sama dengan `run` (tailer, rule engine, anomaly, FIM); kalau `alert_file` diisi,
-  alert juga ditulis ke file itu (JSONL, 0600) persis seperti `run`.
-- Riwayat di layar dibatasi 10.000 alert terakhir (di memori), tapi alert baru tetap masuk ke
-  `alert_file` bila dikonfigurasi.
-- Warna pakai truecolor (RGB); terminal modern (kitty, alacritty, wezterm, gnome-terminal,
-  iTerm2, Windows Terminal) mendukungnya.
+- Requires an interactive terminal (TTY); if stdout is piped, `wazguard` fails fast with a clear
+  message (use `wazguard run` for headless mode).
+- Uses the same pipeline as `run` (tailer, rule engine, anomaly, FIM); if `alert_file` is set,
+  alerts are also written there (JSONL, mode 0600), exactly like `run`.
+- On-screen history is capped at the latest 10,000 alerts (in memory), but new alerts still go to
+  `alert_file` when configured.
+- Colors use truecolor (RGB); modern terminals (kitty, alacritty, wezterm, gnome-terminal,
+  iTerm2, Windows Terminal) support it.
 
-| Tombol | Fungsi |
+| Key | Action |
 |---|---|
-| `q`, `Esc`, `Ctrl-C` | Keluar (terminal dipulihkan otomatis) |
-| `c` | Bersihkan feed dan counter |
-| `↑` / `k`, `↓` / `j` | Scroll satu baris (view berhenti follow saat scroll) |
-| `PgUp` / `PgDn` | Scroll 10 baris |
-| `Home` | Lompat ke alert paling lama |
-| `End` / `f` | Kembali follow alert terbaru (`● LIVE`) |
-| `Enter` | Detail alert di baris paling bawah layar (line/detail/source lengkap) |
-| `t` | Tes satu baris log ke rule engine; `Enter` jalankan tes, `Esc` tutup |
-| `s` | Status config: sumber `ok/missing/unreadable`, jumlah rule, FIM, anomaly |
+| `q`, `Esc`, `Ctrl-C` | Quit (terminal is restored automatically) |
+| `c` | Clear feed and counters |
+| `↑` / `k`, `↓` / `j` | Scroll one row (view stops following while scrolled) |
+| `PgUp` / `PgDn` | Scroll 10 rows |
+| `Home` | Jump to the oldest alert |
+| `End` / `f` | Return to following the newest alert (`● LIVE`) |
+| `Enter` | Alert details for the bottom row in view (full line/detail/source) |
+| `t` | Test one log line against the rule engine; `Enter` runs it, `Esc` closes |
+| `s` | Config status: source `ok/missing/unreadable`, rule count, FIM, anomaly |
 
-Overlay detail/status/logtest ditutup dengan `Esc` (atau `Enter` untuk detail/status).
+Detail/status/logtest overlays close with `Esc` (`Enter` also closes detail/status).
 
-## Referensi config (`aiwatch.json`)
+## Config reference (`wazguard.json`)
 
 ```json
 {
@@ -135,35 +134,35 @@ Overlay detail/status/logtest ditutup dengan `Esc` (atau `Enter` untuk detail/st
     "max_files": 50000
   },
   "anomaly": { "enabled": true, "z": 3.0, "min_samples": 10, "bucket_secs": 60 },
-  "alert_file": "/var/log/aiwatch/alerts.jsonl",
+  "alert_file": "/var/log/wazguard/alerts.jsonl",
   "min_severity": 3,
   "poll_interval_ms": 250,
   "rules": []
 }
 ```
 
-| Field | Default | Arti |
+| Field | Default | Meaning |
 |---|---|---|
-| `sources[].path` | — | File log yang di-tail |
-| `sources[].tags` | `[]` | Tag sumber; dipakai aturan `source_tag` |
-| `sources[].from_start` | `false` | `true` = baca isi file yang sudah ada saat start |
-| `fim.paths` | `[]` | File/direktori yang dipantau (rekursif, symlink dilewati) |
-| `fim.interval_secs` | `30` | Jeda antar scan |
-| `fim.max_files` | `50000` | Batas jumlah file per scan |
-| `anomaly.z` | `3.0` | Ambang deviasi (makin besar makin jarang alert) |
-| `anomaly.min_samples` | `10` | Jumlah bucket history sebelum rule boleh dianggap anomali |
-| `anomaly.bucket_secs` | `60` | Ukuran jendela waktu (min 5 detik) |
-| `alert_file` | tidak ada | Path JSONL; file dibuat dengan izin 0600. Path relatif mengikuti direktori kerja — pakai path absolut untuk systemd |
-| `min_severity` | `3` | Alert di bawah level ini tidak dicetak (anomaly & FIM tetap dihitung) |
-| `poll_interval_ms` | `250` | Interval polling tail (min 10 ms) |
+| `sources[].path` | — | Log file to tail |
+| `sources[].tags` | `[]` | Source tags; used by rules with `source_tag` |
+| `sources[].from_start` | `false` | `true` = read existing file content at startup |
+| `fim.paths` | `[]` | Files/directories to watch (recursive, symlinks skipped) |
+| `fim.interval_secs` | `30` | Delay between scans |
+| `fim.max_files` | `50000` | Max files per scan |
+| `anomaly.z` | `3.0` | Deviation threshold (higher = fewer alerts) |
+| `anomaly.min_samples` | `10` | Buckets of history required before a rule can be flagged |
+| `anomaly.bucket_secs` | `60` | Time bucket size (minimum 5 seconds) |
+| `alert_file` | none | JSONL path; created with mode 0600. Relative paths follow the working directory — use an absolute path for systemd |
+| `min_severity` | `3` | Alerts below this level are not printed (anomaly & FIM are still computed) |
+| `poll_interval_ms` | `250` | Tail polling interval (minimum 10 ms) |
 
-Config divalidasi saat load: nilai di luar rentang, path kosong, atau tidak ada sumber sama
-sekali → gagal cepat dengan pesan jelas.
+Config is validated on load: out-of-range values, empty paths, or no sources at all fail fast
+with a clear message.
 
-## Rule
+## Rules
 
-Aturan built-in ada di [`rules/default.json`](rules/default.json) dan selalu dimuat; rule di
-config ditambahkan di atasnya. ID duplikat atau pattern invalid → error saat startup.
+Built-in rules live in [`rules/default.json`](rules/default.json) and are always loaded; rules in
+the config are added on top. Duplicate IDs or invalid patterns fail at startup.
 
 ```json
 {
@@ -177,16 +176,16 @@ config ditambahkan di atasnya. ID duplikat atau pattern invalid → error saat s
 }
 ```
 
-- `pattern`: sintaks `regex` crate. Lookaround (`(?=...)`, `(?<=...)`) dan backreference tidak
-  didukung. Regex di-compile sekali saat start dan berjalan linear-time.
-- `severity`: 0–15. Label: 0–3 LOW, 4–7 MEDIUM, 8–11 HIGH, 12–15 CRITICAL.
-- `source_tag`: opsional; rule hanya berlaku untuk source yang punya tag tsb.
-- Satu baris bisa cocok dengan beberapa rule (seperti Wazuh); semuanya di-alert.
-- `logtest` (TUI atau CLI) mencocokkan terhadap gabungan semua tag source yang dikonfigurasi.
+- `pattern`: `regex` crate syntax. Lookarounds (`(?=...)`, `(?<=...)`) and backreferences are not
+  supported. Regexes are compiled once at startup and run in linear time.
+- `severity`: 0–15. Labels: 0–3 LOW, 4–7 MEDIUM, 8–11 HIGH, 12–15 CRITICAL.
+- `source_tag`: optional; the rule only applies to sources carrying that tag.
+- One line can match multiple rules (like Wazuh); all of them produce alerts.
+- `logtest` (TUI or CLI) matches against the union of all configured source tags.
 
-Rule built-in:
+Built-in rules:
 
-| ID | Nama | Severity |
+| ID | Name | Severity |
 |---|---|---|
 | 1001 | SSH authentication failure | 7 |
 | 1002 | SSH login for unknown user | 6 |
@@ -203,35 +202,35 @@ Rule built-in:
 
 ## Anomaly detection
 
-Untuk tiap rule, jumlah event dihitung per bucket (`bucket_secs`). Saat bucket selesai, Welford
-meng-update mean/varians. Begitu jumlah event di bucket berjalan melewati
-`mean + z * max(stddev, 1)`, satu alert `kind: "anomaly"` dikeluarkan (severity rule + 2, maks
-15). Tidak ada training dan memori O(1) per rule; butuh `min_samples` bucket historis dulu,
-jadi setelah start beri waktu beberapa menit sebelum anomaly aktif.
+For each rule, events are counted per bucket (`bucket_secs`). When a bucket ends, Welford updates
+the mean/variance. Once the current bucket count exceeds `mean + z * max(stddev, 1)`, one
+`kind: "anomaly"` alert is emitted (rule severity + 2, max 15). There is no training and memory is
+O(1) per rule; it needs `min_samples` historical buckets first, so give it a few minutes after
+startup before anomalies become active.
 
-## Systemd (opsional, headless)
+## Systemd (optional, headless)
 
-Siapkan direktori alert dan config dengan `alert_file` absolut:
+Prepare the alert directory and config with an absolute `alert_file`:
 
 ```sh
-sudo install -d -m755 /var/log/aiwatch
-sudo install -D -m644 aiwatch.json /etc/aiwatch/aiwatch.json
-# pastikan "alert_file": "/var/log/aiwatch/alerts.jsonl" di /etc/aiwatch/aiwatch.json
+sudo install -d -m755 /var/log/wazguard
+sudo install -D -m644 wazguard.json /etc/wazguard/wazguard.json
+# make sure "alert_file": "/var/log/wazguard/alerts.jsonl" is set in /etc/wazguard/wazguard.json
 ```
 
-`/etc/systemd/system/aiwatch.service`:
+`/etc/systemd/system/wazguard.service`:
 
 ```ini
 [Unit]
-Description=aiwatch security monitoring
+Description=wazguard security monitoring
 After=network.target
 
 [Service]
-ExecStart=/usr/local/bin/aiwatch run --config /etc/aiwatch/aiwatch.json
+ExecStart=/usr/local/bin/wazguard run --config /etc/wazguard/wazguard.json
 Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/var/log/aiwatch
+ReadWritePaths=/var/log/wazguard
 
 [Install]
 WantedBy=multi-user.target
@@ -239,34 +238,34 @@ WantedBy=multi-user.target
 
 ```sh
 sudo systemctl daemon-reload
-sudo systemctl enable --now aiwatch
-journalctl -u aiwatch -f
+sudo systemctl enable --now wazguard
+journalctl -u wazguard -f
 ```
 
-Service berjalan sebagai root agar bisa membaca `/var/log/secure` dan file FIM root-only; alert
-file di `/var/log/aiwatch/alerts.jsonl` dibuat 0600.
+The service runs as root so it can read `/var/log/secure` and root-only FIM files; the alert file
+at `/var/log/wazguard/alerts.jsonl` is created with mode 0600.
 
-## Batasan & catatan keamanan
+## Limitations & security notes
 
-- **Single-host, tanpa komponen pusat.** Alert adalah file JSONL lokal; kirim ke SIEM lewat
-  Filebeat/Vector/fluent-bit kalau perlu.
-- **Riwayat layar TUI tidak persist.** Alert yang sudah ditulis ke `alert_file` tetap ada di
-  file; yang hilang saat keluar hanya riwayat di layar (dibatasi 10.000 alert).
-- **FIM berbasis polling + baseline di memori.** Perubahan saat aiwatch mati tidak terdeteksi;
-  restart = baseline baru. Bukan pengganti auditd/AIDE untuk kebutuhan forensik/komplain.
-- **FIM meng-hash file yang bisa dibaca proses.** File yang tidak bisa dibaca (root-only)
-  dilewati diam-diam. Jalankan dengan user yang tepat (root via `sudo`/systemd).
-- **FIM membatasi `max_files`.** Scan diurutkan agar deterministik, tapi perubahan di luar batas
-  tidak terpantau.
-- **Tail hanya regular file.** `journald`, pipe, atau file yang di-rotasi dengan cara disalin
-  (`copytruncate`) hanya terdeteksi lewat perubahan ukuran/truncate.
-- **Tag `line` di alert bisa memuat data sensitif** (password di URL, token). File alert 0600,
-  tapi perlakukan file-nya sebagai data sensitif; stdout mengikuti izin proses.
-- **Jika `alert_file` gagal ditulis** (disk penuh, izin), proses berhenti dengan error daripada
-  diam-diam membuang alert.
-- **Menjalankan TUI dengan `sudo`** membuat `alert_file` relatif menjadi milik root di direktori
-  kerja; gunakan path absolut (mis. `/var/log/aiwatch/alerts.jsonl`) bila ingin rapi.
-- **Tidak ada deduplikasi/rate-limit alert.** Rule yang terlalu luas akan membanjiri output;
-  gunakan `min_severity` dan pattern yang spesifik.
-- **Timestamp UTC**, format RFC 3339.
-- **Unix:** deteksi rotasi pakai inode. Non-Unix hanya deteksi truncate.
+- **Single host, no central component.** Alerts are local JSONL files; ship them to a SIEM with
+  Filebeat/Vector/fluent-bit if needed.
+- **TUI on-screen history is not persisted.** Alerts already written to `alert_file` remain on
+  disk; only the on-screen history (capped at 10,000 alerts) is lost on exit.
+- **FIM is polling-based with an in-memory baseline.** Changes while wazguard is stopped are not
+  detected; restart = new baseline. Not a replacement for auditd/AIDE for forensics/compliance.
+- **FIM only hashes readable files.** Files the process cannot read (root-only) are skipped
+  silently. Run as the right user (root via `sudo`/systemd).
+- **FIM caps `max_files`.** Scans are sorted for determinism, but changes beyond the cap are not
+  monitored.
+- **Tail only handles regular files.** `journald`, pipes, or files rotated via copytruncate are
+  only detected through size changes/truncation.
+- **The `line` field in alerts may contain sensitive data** (passwords in URLs, tokens). The
+  alert file is 0600, but treat it as sensitive data; stdout follows the process permissions.
+- **If `alert_file` cannot be written** (disk full, permissions), the process stops with an error
+  instead of silently dropping alerts.
+- **Running the TUI with `sudo`** makes a relative `alert_file` owned by root in the working
+  directory; use an absolute path (for example `/var/log/wazguard/alerts.jsonl`) to keep it tidy.
+- **No alert deduplication/rate limiting.** Overly broad rules will flood the output; use
+  `min_severity` and specific patterns.
+- **Timestamps are UTC**, RFC 3339 format.
+- **Unix:** rotation is detected via inode. Non-Unix only detects truncation.
